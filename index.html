@@ -8,6 +8,7 @@
 <meta name="theme-color" content="#2f6b4f">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" type="image/svg+xml" href="favicon.svg">
 <title>Puntaje: Escoba, Truco y Chinchón</title>
 <style>
 :root{--bg:#f6f1e7;--card:#fffdf8;--ink:#2b2418;--mut:#7a6f5c;--line:#e4dccb;--acc:#2f6b4f;--acc2:#b8862b;--on:#fff}
@@ -56,10 +57,14 @@ th{color:var(--mut);font-weight:600}
 .crow span{flex:1;min-width:0;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .crow input{width:72px;font:inherit;padding:8px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);text-align:center}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.palette{display:flex;gap:8px;margin-bottom:12px;align-items:center}
+.dot{width:24px;height:24px;border-radius:50%!important;padding:0!important;min-height:24px!important;border:2px solid transparent!important}
+.dot.on{outline:3px solid var(--ink);outline-offset:2px}
 </style>
 </head>
 <body>
 <h1>🃏 Puntaje de cartas</h1>
+<div class="palette" id="palette"></div>
 <div class="tabs">
   <button id="g_escoba" data-act="game" data-v="escoba">Escoba</button>
   <button id="g_truco" data-act="game" data-v="truco">Truco</button>
@@ -76,6 +81,10 @@ th{color:var(--mut);font-weight:600}
 <script>
 var CATS=[["cartas","Más cartas"],["oros","Más oros"],["sietes","Más sietes (setenta)"],["sieteOro","Siete de oro"]];
 var G,PEND=null;
+var THEMES={verde:{l:["#2f6b4f","#b8862b"],d:["#5fb58a","#e0b050"]},azul:{l:["#1e40af","#b8862b"],d:["#60a5fa","#e0b050"]},rojo:{l:["#991b1b","#b8862b"],d:["#f87171","#e0b050"]},morado:{l:["#5b21b6","#b8862b"],d:["#a78bfa","#e0b050"]},naranja:{l:["#c2410c","#b8862b"],d:["#fb923c","#e0b050"]}};
+var THEME_DOT={verde:"#2f6b4f",azul:"#1e40af",rojo:"#991b1b",morado:"#5b21b6",naranja:"#c2410c"};
+function applyTheme(name){var t=THEMES[name];if(!t)return;var el=document.getElementById("theme-vars");if(!el){el=document.createElement("style");el.id="theme-vars";document.head.appendChild(el)}el.textContent=":root{--acc:"+t.l[0]+";--acc2:"+t.l[1]+"}@media(prefers-color-scheme:dark){:root{--acc:"+t.d[0]+";--acc2:"+t.d[1]+"}}";}
+function renderPalette(){var cur=G.theme||"verde";$("palette").innerHTML=Object.keys(THEME_DOT).map(function(k){return'<button class="dot'+(k===cur?" on":"")+'" data-act="theme" data-v="'+k+'" style="background:'+THEME_DOT[k]+'" title="'+k+'"></button>'}).join("");}
 function $(id){return document.getElementById(id)}
 function H(s){return String(s).replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
 function short(n){return n.length>9?n.slice(0,8)+"…":n}
@@ -90,8 +99,9 @@ function newChin(n,l){return{n:n,limit:l,names:pn(n),rounds:[],draft:mk(n,functi
 
 function load(){
   try{var r=localStorage.getItem("puntajes1");if(r){var g=JSON.parse(r);if(g&&g.escoba&&g.truco&&g.chin){G=g;return}}}catch(e){}
-  G={game:"escoba",escoba:newEsc(2,15),truco:newTruco(),chin:newChin(3,100)};
+  G={game:"escoba",theme:"verde",escoba:newEsc(2,15),truco:newTruco(),chin:newChin(3,100)};
   try{var o=localStorage.getItem("escoba15");if(o){var s=JSON.parse(o);if(s&&s.names&&s.draft)G.escoba=s}}catch(e){}
+  applyTheme(G.theme||"verde");
 }
 function save(){try{localStorage.setItem("puntajes1",JSON.stringify(G))}catch(e){}}
 function ask(msg,fn){PEND=fn;$("askMsg").textContent=msg;$("ask").style.display="block";window.scrollTo(0,0)}
@@ -179,6 +189,7 @@ function vChin(){
 function render(){
   ["escoba","truco","chin"].forEach(function(g){$("g_"+g).className=G.game===g?"on":""});
   $("view").innerHTML=G.game==="escoba"?vEsc():G.game==="truco"?vTruco():vChin();
+  renderPalette();
   save();
 }
 
@@ -189,6 +200,7 @@ document.addEventListener("click",function(e){
   if(!a)return;
   var S=G.escoba,T=G.truco,C=G.chin;
   switch(a){
+    case"theme":G.theme=b.dataset.v;applyTheme(G.theme);renderPalette();save();return;
     case"yes":var f=PEND;hideAsk();if(f)f();return;
     case"no":hideAsk();return;
     case"game":hideAsk();G.game=b.dataset.v;break;
